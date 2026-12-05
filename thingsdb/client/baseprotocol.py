@@ -53,6 +53,7 @@ class Proto(enum.IntEnum):
     REQ_LEAVE = 0x27
     REQ_EMIT = 0x28
     REQ_EMIT_PEER = 0x29
+    REQ_USER_INFO = 0x2A
 
 
 class Err(enum.IntEnum):

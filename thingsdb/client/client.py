@@ -10,6 +10,7 @@ from typing import Any, TYPE_CHECKING
 from concurrent.futures import CancelledError
 from .buildin import Buildin
 from .protocol import Proto, Protocol, ProtocolWS
+from .types import UserInfoType
 from ..exceptions import NodeError, AuthError
 from ..util import strip_code
 if TYPE_CHECKING:
@@ -487,6 +488,14 @@ class Client(Buildin):
 
         return self._write_pkg(
             Proto.REQ_RUN, data, timeout=timeout)  # type: ignore
+
+    def get_user_info(self) -> asyncio.Future[UserInfoType]:
+        """Get user info.
+
+        Requires ThingsDB v1.14.0 or higher.
+        """
+        return self._write_pkg(
+            Proto.REQ_USER_INFO, None, timeout=10)  # type: ignore
 
     async def _emit(
             self,
