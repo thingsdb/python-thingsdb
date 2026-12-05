@@ -11,7 +11,6 @@ class TokenType(TypedDict):
     key: str
     description: str | None
     expiration_time: Literal["never"] | str  # "never", "2026-12-05T15:55:53Z"
-    key: str
     status: Literal["OK"] | Literal["EXPIRED"]
 
 
