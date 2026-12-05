@@ -18,6 +18,7 @@
     * [get_default_scope](#get_default_scope)
     * [get_event_loop](#get_event_loop)
     * [get_rooms](#get_rooms)
+    * [get_user_info](#get_user_info)
     * [is_connected](#is_connected)
     * [is_websocket](#is_websocket)
     * [query](#query)
@@ -284,6 +285,20 @@ Can be used to get the rooms which are joined by this client.
 #### Returns
 
 A `tuple` with unique `Room` instances.
+
+### get_user_info
+
+```python
+async Client().get_user_info() -> Future[UserInfoType]
+```
+
+Can be used to get the authenticatied user info, without providing a scope.
+
+> _Requires ThingsDB v1.14.0 or higher_
+
+#### Returns
+
+Typed dict (`UserInfoType`).
 
 ### is_connected
 
