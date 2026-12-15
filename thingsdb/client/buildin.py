@@ -227,7 +227,7 @@ class Buildin:
 
         This function generates a change."""
         return await self.query(
-            'new_module(name, source, configuration)',
+            'new_module(name, source); set_module_conf(name, configuration);',
             name=name,
             source=source,
             configuration=configuration,
