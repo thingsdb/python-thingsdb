@@ -21,9 +21,10 @@ class Protocol(BaseProtocol, asyncio.Protocol):
         self,
         on_connection_lost: Callable[[asyncio.Protocol, Exception], None],
         on_event: Callable[[Package], None],
+        on_session: Callable[[Package], None],
         loop: asyncio.AbstractEventLoop | None = None
     ):
-        super().__init__(on_connection_lost, on_event)
+        super().__init__(on_connection_lost, on_event, on_session)
         self._buffered_data = bytearray()
         self.package = None
         self.transport = None

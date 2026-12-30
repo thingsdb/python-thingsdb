@@ -11,6 +11,7 @@
   * [Quick usage](#quick-usage)
   * [Client](#client)
     * [authenticate](#authenticate)
+    * [clear_sessions](#clear_sessions)
     * [close](#close)
     * [close_and_wait](#close_and_wait)
     * [connect](#connect)
@@ -138,6 +139,14 @@ Authenticate a ThingsDB connection.
     client to wait for response on the authentication request.
     The timeout may be set to `None` in which case the client will
     wait forever on a response. Defaults to 10.
+
+### clear_sessions
+
+```python
+Client().clear_sessions() -> None
+```
+
+Clears all (stored) sessions.
 
 ### close
 
