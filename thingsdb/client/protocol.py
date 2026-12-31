@@ -1,6 +1,6 @@
 import asyncio
 from typing import Any, Callable
-from .logger import logger
+from ..logger import logger
 from .package import Package
 from .baseprotocol import BaseProtocol
 from .baseprotocol import Proto  # type: ignore # noqa: F401

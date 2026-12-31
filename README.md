@@ -11,7 +11,8 @@
   * [Quick usage](#quick-usage)
   * [Client](#client)
     * [authenticate](#authenticate)
-    * [clear_sessions](#clear_sessions)
+    * [sessions](#sessions)
+    * [clear_session](#clear_session)
     * [close](#close)
     * [close_and_wait](#close_and_wait)
     * [connect](#connect)
@@ -140,13 +141,27 @@ Authenticate a ThingsDB connection.
     The timeout may be set to `None` in which case the client will
     wait forever on a response. Defaults to 10.
 
-### clear_sessions
+### sessions
 
 ```python
-Client().clear_sessions() -> None
+Client().sessions() -> dict[str, bytes]
 ```
 
-Clears all (stored) sessions.
+Return the active sessions as {scope: session}.
+
+### clear_session
+
+```python
+async Client().clear_session(scope: str | None) -> None
+```
+
+Clear the session for a given scope.
+
+#### Args
+
+- *scope (str, optional)*:
+    Clear the session for the given scope, or the default scope if omitted.
+
 
 ### close
 

@@ -5,7 +5,7 @@ from typing import Any, Callable
 from websockets import connect
 from websockets import ClientConnection
 from websockets.exceptions import ConnectionClosed
-from .logger import logger
+from ..logger import logger
 from .package import Package
 from .baseprotocol import BaseProtocol
 

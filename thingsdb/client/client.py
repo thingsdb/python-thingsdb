@@ -14,7 +14,7 @@ from .types import UserInfoType
 from ..exceptions import NodeError, AuthError
 from ..util import strip_code
 from .sessions import save_sessions, load_or_init_sessions
-from .logger import logger
+from ..logger import logger
 if TYPE_CHECKING:
     from ..room.roombase import RoomBase
     from ..client.package import Package
@@ -332,7 +332,8 @@ class Client(Buildin):
     def sessions(self) -> dict[str, bytes]:
         return {k: v for k, v in self._sessions.items()}
 
-    async def clear_session(self, scope: str) -> None:
+    async def clear_session(self, scope: str | None) -> None:
+        scope = scope or self._scope
         if scope not in self._sessions:
             return
         try:

@@ -1,6 +1,6 @@
 from typing import Any
 from .roombase import RoomBase
-from ..client.logger import logger
+from ..logger import logger
 
 
 class Room(RoomBase):

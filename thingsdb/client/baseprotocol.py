@@ -26,7 +26,7 @@ from ..exceptions import TypeError
 from ..exceptions import ValueError
 from ..exceptions import WriteUVError
 from ..exceptions import ZeroDivisionError
-from .logger import logger
+from ..logger import logger
 
 
 class Proto(enum.IntEnum):

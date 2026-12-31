@@ -1,7 +1,7 @@
 import struct
 import msgpack
 from typing import Any
-from .logger import logger
+from ..logger import logger
 
 
 _fail_file = ''
