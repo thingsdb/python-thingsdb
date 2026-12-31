@@ -1,9 +1,9 @@
 from __future__ import annotations
 import abc
 import asyncio
-import logging
 from typing import Callable, TypeVar, ParamSpec, Any, TypedDict, TYPE_CHECKING
 from ..client import Client
+from ..client.logger import logger
 from ..client.protocol import Proto
 from ..util.is_name import is_name
 from ..util.cnscope import cnscope
@@ -159,7 +159,7 @@ class RoomBase(abc.ABC):
             self._scope = fcscope(self._scope)
             try:
                 prev = client._rooms[self._scope][self._id]
-                logging.warning(
+                logger.warning(
                     f'Room Id {self._key} is previously registered by {prev} '
                     f'and will be overwritten with {self}')
             except KeyError:

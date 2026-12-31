@@ -1,6 +1,6 @@
 import asyncio
-import logging
 from typing import Any, Callable
+from .logger import logger
 from .package import Package
 from .baseprotocol import BaseProtocol
 from .baseprotocol import Proto  # type: ignore # noqa: F401
@@ -67,9 +67,9 @@ class Protocol(BaseProtocol, asyncio.Protocol):
             try:
                 self.package.extract_data_from(self._buffered_data)
             except Exception:
-                logging.exception('')
+                logger.exception('')
                 # empty the byte-array to recover from this error
-                logging.error(
+                logger.error(
                     f'Exception above came from package: {self.package}')
                 self._buffered_data.clear()
             else:

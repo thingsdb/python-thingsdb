@@ -1,6 +1,5 @@
 import enum
 import asyncio
-import logging
 import msgpack
 from abc import abstractmethod
 from typing import Any, Callable
@@ -27,6 +26,7 @@ from ..exceptions import TypeError
 from ..exceptions import ValueError
 from ..exceptions import WriteUVError
 from ..exceptions import ZeroDivisionError
+from .logger import logger
 
 
 class Proto(enum.IntEnum):
@@ -157,7 +157,7 @@ class BaseProtocol:
         try:
             future, _task = self._requests.pop(pid)
         except KeyError:
-            logging.error(f'Timed out package Id not found: {pid}')
+            logger.error(f'Timed out package Id not found: {pid}')
             return None
 
         future.set_exception(TimeoutError(
@@ -167,7 +167,7 @@ class BaseProtocol:
         try:
             future, task = self._requests.pop(pkg.pid)
         except KeyError:
-            logging.error(f'Received package id not found: {pkg.pid}')
+            logger.error(f'Received package id not found: {pkg.pid}')
             return None
 
         # cancel the timeout task
@@ -187,14 +187,14 @@ class BaseProtocol:
             try:
                 self._on_event(pkg)
             except Exception:
-                logging.exception('')
+                logger.exception('')
         elif tp == Proto.ON_SESSION:
             try:
                 self._on_session(pkg)
             except Exception:
-                logging.exception('')
+                logger.exception('')
         else:
-            logging.error(f'Unsupported package type received: {tp}')
+            logger.error(f'Unsupported package type received: {tp}')
 
     def write(
             self,
@@ -233,7 +233,7 @@ class BaseProtocol:
 
     def cancel_requests(self):
         if self._requests:
-            logging.error(
+            logger.error(
                 f'Canceling {len(self._requests)} requests '
                 'due to a lost connection'
             )

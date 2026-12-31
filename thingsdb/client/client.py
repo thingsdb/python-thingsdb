@@ -1,6 +1,5 @@
 from __future__ import annotations
 import asyncio
-import logging
 import random
 import ssl
 import time
@@ -15,6 +14,7 @@ from .types import UserInfoType
 from ..exceptions import NodeError, AuthError
 from ..util import strip_code
 from .sessions import save_sessions, load_or_init_sessions
+from .logger import logger
 if TYPE_CHECKING:
     from ..room.roombase import RoomBase
     from ..client.package import Package
@@ -329,10 +329,23 @@ class Client(Buildin):
         self._auth = self._auth_check(_auth)
         await self._authenticate(timeout)
 
-    def clear_sessions(self) -> None:
-        self._sessions.clear()
-        if self._session_fn:
-            save_sessions(self._sessions, self._session_fn)
+    def sessions(self) -> dict[str, bytes]:
+        return {k: v for k, v in self._sessions.items()}
+
+    async def clear_session(self, scope: str) -> None:
+        if scope not in self._sessions:
+            return
+        try:
+            self._sessions.pop(scope)
+        except KeyError:
+            pass
+        else:
+            try:
+                await self._write(Proto.REQ_SESSION, [scope, None], timeout=5)
+            except Exception:
+                pass
+            if self._session_fn:
+                save_sessions(self._sessions, self._session_fn)
 
     def query(
             self,
@@ -411,7 +424,7 @@ class Client(Buildin):
 
         while True:
             if not self.is_connected():
-                logging.info('Wait for a connection')
+                logger.info('Wait for a connection')
                 self.reconnect()  # ensure the re-connect loop
                 await asyncio.sleep(1.0)
                 continue
@@ -426,7 +439,7 @@ class Client(Buildin):
                     raise asyncio.TimeoutError(
                         f'failed to transmit within timeout (error: {msg})')
 
-                logging.error(
+                logger.error(
                     f'Failed to transmit package: '
                     f'{e}({e.__class__.__name__}) (will try again)')
                 await asyncio.sleep(1.0)
@@ -679,7 +692,7 @@ class Client(Buildin):
                 else:
                     room = self._rooms[scope][room_id]
             except KeyError:
-                logging.warning(
+                logger.warning(
                     f'Got an event (tp:{pkg.tp}) for room Id {room_id} but '
                     f'the room is not known by the ThingsDB client')
             else:
@@ -695,7 +708,7 @@ class Client(Buildin):
             if self._reconnect and status == 'SHUTTING_DOWN':
                 self.reconnect()
 
-            logging.debug(
+            logger.debug(
                 f'Node with Id {node_id} has changed its status to: {status}')
             return
 
@@ -705,11 +718,11 @@ class Client(Buildin):
         except KeyError:
             if pkg.tp == Proto.ON_WARN:
                 warn = pkg.data
-                logging.warning(
+                logger.warning(
                     f'ThingsDB: '
                     f'{warn["warn_msg"]} ({warn["warn_code"]})')
             else:
-                logging.warning(
+                logger.warning(
                     f'Unexpected event: tp:{pkg.tp} data:{pkg.data}')
         else:
             asyncio.ensure_future(self._on_room(scope, room_id, pkg),
@@ -744,7 +757,7 @@ class Client(Buildin):
                 except Exception as e:
                     name = host if self._is_websocket_host(host) else \
                         f'{host}:{port}'
-                    logging.error(
+                    logger.error(
                         f'Connecting to {name} failed: '
                         f'{e}({e.__class__.__name__}), '
                         f'Try next connect in {wait_time} seconds'
@@ -777,7 +790,7 @@ class Client(Buildin):
                     data=[scope, session],
                     timeout=timeout)
             except Exception as e:
-                logging.warning(f"failed to set session: {e}")
+                logger.warning(f"failed to set session: {e}")
 
     async def _rejoin(self):
         if not self._rooms:

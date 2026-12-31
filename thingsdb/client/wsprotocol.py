@@ -1,11 +1,11 @@
 from __future__ import annotations
 import asyncio
-import logging
 from ssl import SSLContext
 from typing import Any, Callable
 from websockets import connect
 from websockets import ClientConnection
 from websockets.exceptions import ConnectionClosed
+from .logger import logger
 from .package import Package
 from .baseprotocol import BaseProtocol
 
@@ -42,10 +42,10 @@ class ProtocolWS(BaseProtocol):
                     pkg = Package(data)
                     pkg.read_data_from(data)
                 except Exception:
-                    logging.exception('')
+                    logger.exception('')
                     # empty the byte-array to recover from this error
                     if pkg:
-                        logging.error(
+                        logger.error(
                             f'Exception above came from package: {pkg}')
                 else:
                     self._handle_package(pkg)

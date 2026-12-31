@@ -1,6 +1,6 @@
-import logging
 from typing import Any
 from .roombase import RoomBase
+from ..client.logger import logger
 
 
 class Room(RoomBase):
@@ -53,5 +53,5 @@ class Room(RoomBase):
         """On emit
         Called when no event handler is configured for the event.
         """
-        logging.debug(f"No emit handler found for `{event}`")
+        logger.debug(f"No emit handler found for `{event}`")
         pass
