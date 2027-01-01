@@ -342,7 +342,10 @@ class Client(Buildin):
             pass
         else:
             try:
-                await self._write(Proto.REQ_SESSION, [scope, None], timeout=5)
+                await self._write_pkg(
+                    Proto.REQ_SESSION,
+                    [scope, None],
+                    timeout=5)
             except Exception:
                 pass
             if self._sessions_fn:
@@ -786,7 +789,7 @@ class Client(Buildin):
             timeout=timeout)
         for scope, session in self._sessions.items():
             try:
-                await self._write(
+                await self._write_pkg(
                     Proto.REQ_SESSION,
                     data=[scope, session],
                     timeout=timeout)
