@@ -30,7 +30,7 @@ class Client(Buildin):
             auto_reconnect: bool = True,
             ssl: bool | ssl.SSLContext | None = None,
             loop: asyncio.AbstractEventLoop | None = None,
-            session_fn: str | None = None,
+            sessions_fn: str | None = None,
     ) -> None:
         """Initialize a ThingsDB client.
 
@@ -51,9 +51,9 @@ class Client(Buildin):
                 Can be used to run the client on a specific event loop.
                 If this argument is not used, the default event loop will be
                 used. Defaults to `None`.
-            session_fn (str, optional):
-                Filename where sessions can be stored. If not given, sessions
-                are stored in memory only.
+            sessions_fn (str, optional):
+                Path to the session store file. Iif omitted, sessions are kept
+                in memory only.
         """
 
         self._loop = loop
@@ -68,11 +68,11 @@ class Client(Buildin):
         self._rooms: dict[str, dict[int, RoomBase]] = defaultdict(dict)
         self._rooms_lock = asyncio.Lock()
 
-        if session_fn:
-            self._session_fn = Path(session_fn)
-            self._sessions = load_or_init_sessions(self._session_fn)
+        if sessions_fn:
+            self._sessions_fn = Path(sessions_fn)
+            self._sessions = load_or_init_sessions(self._sessions_fn)
         else:
-            self._session_fn: Path | None = None
+            self._sessions_fn: Path | None = None
             self._sessions: dict[str, bytes] = {}
 
         if ssl is True:
@@ -345,8 +345,8 @@ class Client(Buildin):
                 await self._write(Proto.REQ_SESSION, [scope, None], timeout=5)
             except Exception:
                 pass
-            if self._session_fn:
-                save_sessions(self._sessions, self._session_fn)
+            if self._sessions_fn:
+                save_sessions(self._sessions, self._sessions_fn)
 
     def query(
             self,
@@ -732,8 +732,8 @@ class Client(Buildin):
     def _on_session(self, pkg: Package):
         scope, session = pkg.data
         self._sessions[scope] = session
-        if self._session_fn:
-            save_sessions(self._sessions, self._session_fn)
+        if self._sessions_fn:
+            save_sessions(self._sessions, self._sessions_fn)
 
     def _on_connection_lost(self, protocol: asyncio.Protocol, exc: Exception):
         if self._protocol is not protocol:

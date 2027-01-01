@@ -117,7 +117,9 @@ Initialize a ThingsDB client
     Can be used to run the client on a specific event loop.
     If this argument is not used, the default event loop will be
     used. Defaults to `None`.
-
+- *sessions_fn (str, optional)*:
+    Path to the session store file. Iif omitted, sessions are kept
+    in memory only.
 ### authenticate
 
 ```python
