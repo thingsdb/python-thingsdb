@@ -11,6 +11,8 @@
   * [Quick usage](#quick-usage)
   * [Client](#client)
     * [authenticate](#authenticate)
+    * [sessions](#sessions)
+    * [clear_session](#clear_session)
     * [close](#close)
     * [close_and_wait](#close_and_wait)
     * [connect](#connect)
@@ -115,7 +117,9 @@ Initialize a ThingsDB client
     Can be used to run the client on a specific event loop.
     If this argument is not used, the default event loop will be
     used. Defaults to `None`.
-
+- *sessions_fn (str, optional)*:
+    Path to the session store file. Iif omitted, sessions are kept
+    in memory only.
 ### authenticate
 
 ```python
@@ -138,6 +142,28 @@ Authenticate a ThingsDB connection.
     client to wait for response on the authentication request.
     The timeout may be set to `None` in which case the client will
     wait forever on a response. Defaults to 10.
+
+### sessions
+
+```python
+Client().sessions() -> dict[str, bytes]
+```
+
+Return the active sessions as {scope: session}.
+
+### clear_session
+
+```python
+async Client().clear_session(scope: str | None) -> None
+```
+
+Clear the session for a given scope.
+
+#### Args
+
+- *scope (str, optional)*:
+    Clear the session for the given scope, or the default scope if omitted.
+
 
 ### close
 

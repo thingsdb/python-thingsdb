@@ -1,9 +1,9 @@
 from __future__ import annotations
 import asyncio
-import logging
 import random
 import ssl
 import time
+from pathlib import Path
 from collections import defaultdict
 from ssl import SSLContext, PROTOCOL_TLS
 from typing import Any, TYPE_CHECKING
@@ -13,6 +13,8 @@ from .protocol import Proto, Protocol, ProtocolWS
 from .types import UserInfoType
 from ..exceptions import NodeError, AuthError
 from ..util import strip_code
+from .sessions import save_sessions, load_or_init_sessions
+from ..logger import logger
 if TYPE_CHECKING:
     from ..room.roombase import RoomBase
     from ..client.package import Package
@@ -28,6 +30,7 @@ class Client(Buildin):
             auto_reconnect: bool = True,
             ssl: bool | ssl.SSLContext | None = None,
             loop: asyncio.AbstractEventLoop | None = None,
+            sessions_fn: str | None = None,
     ) -> None:
         """Initialize a ThingsDB client.
 
@@ -48,6 +51,9 @@ class Client(Buildin):
                 Can be used to run the client on a specific event loop.
                 If this argument is not used, the default event loop will be
                 used. Defaults to `None`.
+            sessions_fn (str, optional):
+                Path to the session store file. Iif omitted, sessions are kept
+                in memory only.
         """
 
         self._loop = loop
@@ -61,6 +67,13 @@ class Client(Buildin):
         self._reconnecting = False
         self._rooms: dict[str, dict[int, RoomBase]] = defaultdict(dict)
         self._rooms_lock = asyncio.Lock()
+
+        if sessions_fn:
+            self._sessions_fn = Path(sessions_fn)
+            self._sessions = load_or_init_sessions(self._sessions_fn)
+        else:
+            self._sessions_fn: Path | None = None
+            self._sessions: dict[str, bytes] = {}
 
         if ssl is True:
             self._ssl = SSLContext(PROTOCOL_TLS)
@@ -316,6 +329,28 @@ class Client(Buildin):
         self._auth = self._auth_check(_auth)
         await self._authenticate(timeout)
 
+    def sessions(self) -> dict[str, bytes]:
+        return {k: v for k, v in self._sessions.items()}
+
+    async def clear_session(self, scope: str | None) -> None:
+        scope = scope or self._scope
+        if scope not in self._sessions:
+            return
+        try:
+            self._sessions.pop(scope)
+        except KeyError:
+            pass
+        else:
+            try:
+                await self._write_pkg(
+                    Proto.REQ_SESSION,
+                    [scope, None],
+                    timeout=5)
+            except Exception:
+                pass
+            if self._sessions_fn:
+                save_sessions(self._sessions, self._sessions_fn)
+
     def query(
             self,
             code: str,
@@ -393,7 +428,7 @@ class Client(Buildin):
 
         while True:
             if not self.is_connected():
-                logging.info('Wait for a connection')
+                logger.info('Wait for a connection')
                 self.reconnect()  # ensure the re-connect loop
                 await asyncio.sleep(1.0)
                 continue
@@ -408,7 +443,7 @@ class Client(Buildin):
                     raise asyncio.TimeoutError(
                         f'failed to transmit within timeout (error: {msg})')
 
-                logging.error(
+                logger.error(
                     f'Failed to transmit package: '
                     f'{e}({e.__class__.__name__}) (will try again)')
                 await asyncio.sleep(1.0)
@@ -623,7 +658,9 @@ class Client(Buildin):
             if self._is_websocket_host(host):
                 conn = ProtocolWS(
                     on_connection_lost=self._on_connection_lost,
-                    on_event=self._on_event).connect(uri=host, ssl=self._ssl)
+                    on_event=self._on_event,
+                    on_session=self._on_session
+                ).connect(uri=host, ssl=self._ssl)
                 self._protocol = await asyncio.wait_for(
                     conn,
                     timeout=timeout)
@@ -633,6 +670,7 @@ class Client(Buildin):
                     lambda: Protocol(
                         on_connection_lost=self._on_connection_lost,
                         on_event=self._on_event,
+                        on_session=self._on_session,
                         loop=loop),
                     host=host,
                     port=port,
@@ -658,7 +696,7 @@ class Client(Buildin):
                 else:
                     room = self._rooms[scope][room_id]
             except KeyError:
-                logging.warning(
+                logger.warning(
                     f'Got an event (tp:{pkg.tp}) for room Id {room_id} but '
                     f'the room is not known by the ThingsDB client')
             else:
@@ -674,7 +712,7 @@ class Client(Buildin):
             if self._reconnect and status == 'SHUTTING_DOWN':
                 self.reconnect()
 
-            logging.debug(
+            logger.debug(
                 f'Node with Id {node_id} has changed its status to: {status}')
             return
 
@@ -684,15 +722,21 @@ class Client(Buildin):
         except KeyError:
             if pkg.tp == Proto.ON_WARN:
                 warn = pkg.data
-                logging.warning(
+                logger.warning(
                     f'ThingsDB: '
                     f'{warn["warn_msg"]} ({warn["warn_code"]})')
             else:
-                logging.warning(
+                logger.warning(
                     f'Unexpected event: tp:{pkg.tp} data:{pkg.data}')
         else:
             asyncio.ensure_future(self._on_room(scope, room_id, pkg),
                                   loop=self.get_event_loop())
+
+    def _on_session(self, pkg: Package):
+        scope, session = pkg.data
+        self._sessions[scope] = session
+        if self._sessions_fn:
+            save_sessions(self._sessions, self._sessions_fn)
 
     def _on_connection_lost(self, protocol: asyncio.Protocol, exc: Exception):
         if self._protocol is not protocol:
@@ -717,7 +761,7 @@ class Client(Buildin):
                 except Exception as e:
                     name = host if self._is_websocket_host(host) else \
                         f'{host}:{port}'
-                    logging.error(
+                    logger.error(
                         f'Connecting to {name} failed: '
                         f'{e}({e.__class__.__name__}), '
                         f'Try next connect in {wait_time} seconds'
@@ -738,11 +782,19 @@ class Client(Buildin):
     async def _ping(self, timeout: int | None):
         return await self._write(Proto.REQ_PING, timeout=timeout)
 
-    async def _authenticate(self, timeout: int | None) -> asyncio.Future[Any]:
-        return await self._write(
+    async def _authenticate(self, timeout: int | None) -> None:
+        await self._write(
             Proto.REQ_AUTH,
             data=self._auth,
             timeout=timeout)
+        for scope, session in self._sessions.items():
+            try:
+                await self._write_pkg(
+                    Proto.REQ_SESSION,
+                    data=[scope, session],
+                    timeout=timeout)
+            except Exception as e:
+                logger.warning(f"failed to set session: {e}")
 
     async def _rejoin(self):
         if not self._rooms:

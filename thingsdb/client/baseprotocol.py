@@ -1,6 +1,5 @@
 import enum
 import asyncio
-import logging
 import msgpack
 from abc import abstractmethod
 from typing import Any, Callable
@@ -27,6 +26,7 @@ from ..exceptions import TypeError
 from ..exceptions import ValueError
 from ..exceptions import WriteUVError
 from ..exceptions import ZeroDivisionError
+from ..logger import logger
 
 
 class Proto(enum.IntEnum):
@@ -37,6 +37,7 @@ class Proto(enum.IntEnum):
     ON_ROOM_LEAVE = 0x07
     ON_ROOM_EMIT = 0x08
     ON_ROOM_DELETE = 0x09
+    ON_SESSION = 0x0A
 
     # Responses
     RES_PING = 0x10
@@ -54,6 +55,7 @@ class Proto(enum.IntEnum):
     REQ_EMIT = 0x28
     REQ_EMIT_PEER = 0x29
     REQ_USER_INFO = 0x2A
+    REQ_SESSION = 0x2B
 
 
 class Err(enum.IntEnum):
@@ -138,7 +140,8 @@ class BaseProtocol:
     def __init__(
             self,
             on_connection_lost: Callable[[asyncio.Protocol, Exception], None],
-            on_event: Callable[[Package], None],):
+            on_event: Callable[[Package], None],
+            on_session: Callable[[Package], None],):
         self._requests: dict[
             int,
             tuple[
@@ -147,13 +150,14 @@ class BaseProtocol:
         self._pid = 0
         self._on_connection_lost = on_connection_lost
         self._on_event = on_event
+        self._on_session = on_session
 
     async def _timer(self, pid: int, timeout: int) -> None:
         await asyncio.sleep(timeout)
         try:
             future, _task = self._requests.pop(pid)
         except KeyError:
-            logging.error(f'Timed out package Id not found: {pid}')
+            logger.error(f'Timed out package Id not found: {pid}')
             return None
 
         future.set_exception(TimeoutError(
@@ -163,7 +167,7 @@ class BaseProtocol:
         try:
             future, task = self._requests.pop(pkg.pid)
         except KeyError:
-            logging.error(f'Received package id not found: {pkg.pid}')
+            logger.error(f'Received package id not found: {pkg.pid}')
             return None
 
         # cancel the timeout task
@@ -183,9 +187,14 @@ class BaseProtocol:
             try:
                 self._on_event(pkg)
             except Exception:
-                logging.exception('')
+                logger.exception('')
+        elif tp == Proto.ON_SESSION:
+            try:
+                self._on_session(pkg)
+            except Exception:
+                logger.exception('')
         else:
-            logging.error(f'Unsupported package type received: {tp}')
+            logger.error(f'Unsupported package type received: {tp}')
 
     def write(
             self,
@@ -224,7 +233,7 @@ class BaseProtocol:
 
     def cancel_requests(self):
         if self._requests:
-            logging.error(
+            logger.error(
                 f'Canceling {len(self._requests)} requests '
                 'due to a lost connection'
             )

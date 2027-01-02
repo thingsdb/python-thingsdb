@@ -1,7 +1,7 @@
 import struct
 import msgpack
-import logging
 from typing import Any
+from ..logger import logger
 
 
 _fail_file = ''
@@ -40,9 +40,9 @@ class Package(object):
                     f.write(
                         message[self.__class__.st_package.size:self.total])
             except Exception:
-                logging.exception('')
+                logger.exception('')
             else:
-                logging.warning(
+                logger.warning(
                     f'Wrote the content from {self} to `{_fail_file}`')
 
     def extract_data_from(self, barray: bytearray) -> None:
